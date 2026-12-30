@@ -270,6 +270,15 @@ const faults = {
       "liveness-violation",
     ],
   ],
+  "completion-notifier": [
+    [
+      "  if (!attempt(ok)) timer = true\n}\n\nexport function retryFires",
+      "}\n\nexport function retryFires",
+      "pendingHasOwner",
+      "flush",
+    ],
+    ["  if (notified) return\n", "", "deliveredAtMostOnce", "retryFires"],
+  ],
   "thread-handover": [["owner === 0 || owner === 1", "owner >= 0", "onlyCommittedTargetSucceeds", "apply"]],
   "task-auto-mode": autoModeMutations,
   "task-steering-combined": [['queue = "ab"', 'queue = "b"', "noLoss", "enqueueLater"]],
