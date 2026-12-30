@@ -77,6 +77,34 @@ describe("omo doctor stale engine detection", () => {
     })
   })
 
+  describe("#given an interactive engine whose argv only resembles --mode", () => {
+    for (const [label, command] of [
+      ["a --model flag", `bun ${ENGINE} --extension ${PLUGIN} --model anthropic/claude-opus`],
+      ["a --models flag", `bun ${ENGINE} --extension ${PLUGIN} --models sonnet,haiku`],
+    ] as const) {
+      test(`#when it carries ${label} and lost its launcher #then it is stale and reapable, not managed`, async () => {
+        const orphan = entry({ pid: 5151, command })
+        const signaled: number[] = []
+
+        const groups = classifyEngineProcesses([orphan])
+        const result = await reapStaleEngines(["5151"], {
+          list: () => [orphan],
+          kill: (pid: number) => signaled.push(pid),
+        })
+
+        expect(groups.stale.map((engine) => engine.pid)).toEqual([5151])
+        expect(groups.managed).toEqual([])
+        expect(signaled).toEqual([5151])
+      })
+    }
+
+    test("#when the engine runs with --mode=rpc #then it is managed", () => {
+      const rpc = entry({ pid: 5152, command: `bun ${ENGINE} --mode=rpc` })
+
+      expect(classifyEngineProcesses([rpc]).managed.map((engine) => engine.pid)).toEqual([5152])
+    })
+  })
+
   describe("#given stale engines were found", () => {
     describe("#when the report is rendered", () => {
       test("#then each line carries pid, age, tty and the explicit reap command", () => {

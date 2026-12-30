@@ -61,7 +61,7 @@ function isRetiredAppServer(entry) {
 
 /** @param {ProcessEntry} entry */
 export function isInteractive(entry) {
-  return !entry.command.includes(MANAGED_MODE_FLAG)
+  return !entry.command.split(/\s+/).some((arg) => arg === MANAGED_MODE_FLAG || arg.startsWith(`${MANAGED_MODE_FLAG}=`))
 }
 
 /**
