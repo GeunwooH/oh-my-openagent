@@ -176,4 +176,40 @@ describe("omo daemon rollback preparation", () => {
     expect(requests).toHaveLength(0)
     expect(stderr.text()).toContain("store index missing")
   })
+  test("#given only terminal endpoints and no shard state #when rollback prepares without an index #then it proceeds", () => {
+    const { root, pluginRoot, agentDir } = workspace()
+    roots.push(root)
+    const tuiRoot = join(agentDir, "rpc", "tui")
+    const terminals = [
+      { socket: join(tuiRoot, "t-bbbbbbbbbbbbbbbb.sock"), alive: true },
+      { socket: join(tuiRoot, "t-cccccccccccccccc.sock"), alive: false },
+    ].map(({ socket, alive }) => ({
+      ...endpoint(socket, { reachable: alive, claimsLive: alive ? 1 : 0 }),
+      endpoint_kind: "tui",
+      alive,
+    }))
+    const requests: Record<string, unknown>[] = []
+    const migration = {
+      run(request: Record<string, unknown>) {
+        requests.push(request)
+        return { store_dir: request.storeDir, migrate: 0, migrated: 0, skipped: 0, sockets: [] }
+      },
+    }
+    const engine = scriptedEngine(() => ({ exitCode: 0, stdout: JSON.stringify({ endpoints: terminals }) }))
+    const stderr = capture()
+
+    const exitCode = runDaemonCommand(["rollback-prepare"], {
+      engine,
+      migration,
+      pluginRoot,
+      agentDir,
+      env: {},
+      stdout: capture(),
+      stderr,
+      platform: "darwin",
+    })
+
+    expect(stderr.text()).not.toContain("store index missing")
+    expect(exitCode).toBe(0)
+  })
 })
