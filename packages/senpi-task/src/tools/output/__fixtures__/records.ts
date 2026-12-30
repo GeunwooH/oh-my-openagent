@@ -22,6 +22,7 @@ export type RecordOverrides = {
   readonly notified_epoch?: number
   readonly notification_failed_epoch?: number
   readonly residency_state?: TaskRecord["residency_state"]
+  readonly interrupt_cause?: TaskRecord["interrupt_cause"]
 }
 
 // A fully-formed TaskRecord for tool tests: every required field defaulted, terminal fields opt-in.
@@ -35,6 +36,7 @@ export function makeRecord(overrides: RecordOverrides = {}): TaskRecord {
     root_session_id: "session-root",
     depth: 0,
     status,
+    ...(overrides.interrupt_cause === undefined ? {} : { interrupt_cause: overrides.interrupt_cause }),
     residency_state: overrides.residency_state ?? "resident",
     execution_mode: overrides.execution_mode ?? "in-process",
     model: overrides.model ?? "claude-sonnet-4-5",
