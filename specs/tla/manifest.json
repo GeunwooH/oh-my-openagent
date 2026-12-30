@@ -790,8 +790,7 @@
         "packages/omo-senpi/src/extension/startup-deferral.test.ts"
       ],
       "description": "Deferred startup work opens once after the first provider request edge, the quiet wait or the hard ceiling; input only restarts the quiet wait, typing never restarts it, answers never open it, and shutdown drops pending work"
-    }
-,
+    },
     {
       "id": "memory-journal-lock",
       "spec": "specs/tla/memory-journal-lock.tla.ts",
@@ -802,6 +801,15 @@
         "packages/memory-core/src/journal/lock-directory-guard.test.ts"
       ],
       "description": "Memory journal lock: directory flock guard keeps two new writers exclusive, crash releases the guard, and stale reclaim never removes a live new lock even beside an old contender"
+    },
+    {
+      "id": "completion-notifier",
+      "spec": "specs/tla/completion-notifier.tla.ts",
+      "watch": [
+        "packages/senpi-task/src/completion/notifier.ts",
+        "packages/senpi-task/src/completion/notifier-retry.test.ts"
+      ],
+      "description": "A pending completion notice always has an owner (buffer, retry timer or next-start reconcile) and reaches the parent at most once"
     }
   ]
 }
