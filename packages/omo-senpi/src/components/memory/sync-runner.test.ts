@@ -22,6 +22,7 @@ import {
   SYNC_IDLE_NO_DEVICE_SESSION,
   SYNC_IDLE_NOT_JOINED,
   SYNC_IDLE_TURNED_OFF,
+  SYNC_SHUTDOWN_CLOSE_FAILED,
   SYNC_SHUTDOWN_FLUSH_EXCEEDED,
   SYNC_UNAVAILABLE,
   createSyncRunner,
@@ -922,4 +923,26 @@ test("#given one desktop account kept across engines #when three engines start a
   }
   expect(fake.closed).toEqual([paths.repo, paths.repo, paths.repo])
   expect(listening).toBe(0)
+})
+
+test("#given the last session releases #when its engine fails to close #then the release still resolves and logs the failure", async () => {
+  const paths = await identity()
+  const errors: unknown[] = []
+  const runner = createSyncRunner({
+    logger: { ...logger, error: (_message: string, meta?: Record<string, unknown>) => errors.push(meta?.code) },
+    resolveSession: async () => session,
+    open: async (): Promise<DeviceSync> => ({
+      engine: { start: () => undefined } as unknown as DeviceSync["engine"],
+      status: async (): Promise<EngineStatus> => ({ kind: "never_synced" }),
+      notifyLocalCommit: () => undefined,
+      close: async () => {
+        throw Object.assign(new Error("EACCES: permission denied, unlink"), { code: "EACCES" })
+      },
+    }),
+    watchHead: () => () => undefined,
+  })
+  await runner.acquire("agent", paths, { enabled: true })
+
+  await expect(runner.release(paths.repo, { flushWithinMs: 1_500 })).resolves.toBeUndefined()
+  expect(errors).toEqual([SYNC_SHUTDOWN_CLOSE_FAILED])
 })
