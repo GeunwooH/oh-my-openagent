@@ -39,6 +39,9 @@ const CLOSE_WAIT_MS = 10_000
 /** The warning a release logs when its engine did not upload this session's changes within the shutdown bound (#15646). */
 export const SYNC_SHUTDOWN_FLUSH_EXCEEDED = "sync-shutdown-flush-exceeded"
 
+/** The error a release logs when its engine failed to close; the next start on this device uploads what it left. */
+export const SYNC_SHUTDOWN_CLOSE_FAILED = "sync-shutdown-close-failed"
+
 /** The status of a repo whose sync engine could not be loaded (the packaged sidecar is missing or broken). */
 export const SYNC_UNAVAILABLE = "sync-unavailable"
 
@@ -192,7 +195,7 @@ export interface SyncRunner {
    * Drops one session's hold on the repo; the last one closes its engine after uploading any local commit it has not
    * pushed yet (#15646). With `flushWithinMs` the release returns by then at the latest: an engine still uploading is
    * logged as SYNC_SHUTDOWN_FLUSH_EXCEEDED and keeps going while the process lives; what it does not finish uploads on
-   * the next start.
+   * the next start. A close that fails is logged as SYNC_SHUTDOWN_CLOSE_FAILED; the release still resolves.
    */
   release(repo: string, options?: { readonly flushWithinMs?: number }): Promise<void>
   /**
@@ -501,7 +504,14 @@ export function createSyncRunner(options: SyncRunnerOptions): SyncRunner {
           const running = await held.ready
           if (running === null || !("device" in running)) return
           running.unwatch()
-          await running.device.close({ flushLocal: true })
+          await running.device
+            .close({ flushLocal: true })
+            .catch((error: unknown) =>
+              logger.error(
+                "memory sync: this session's sync engine failed to close; its memory changes upload the next time OmO starts on this device",
+                { identity: held.identity, code: SYNC_SHUTDOWN_CLOSE_FAILED, error },
+              ),
+            )
         })(),
       )
       const withinMs = releaseOptions?.flushWithinMs
