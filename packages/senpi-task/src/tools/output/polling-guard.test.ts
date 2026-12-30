@@ -203,6 +203,37 @@ describe("task_output polling guard", () => {
       expect(repeated.details.reason).toContain("Await its completion notification")
   })
 
+  test("#given an unchanged task interrupted because its session was replaced #when status is polled again #then it directs the caller to await the notification", async () => {
+    const record = makeRecord({
+      task_id: "st_session_replaced",
+      name: "worker",
+      status: "interrupted",
+      interrupt_cause: "session_replaced",
+      notify_on_terminal: true,
+      run_epoch: 1,
+      notified_epoch: 0,
+    })
+    const manager: OutputManager = {
+      get: () => record,
+      list: () => [{ record }],
+    }
+    const output = createTaskOutputTool({
+      manager,
+      stateDir: "/tmp/state",
+      transcriptReader: () => ({ entries: [], source: "none" }),
+    })
+    const execute = () =>
+      output.execute("call", { task_id: record.task_id }, undefined, undefined, context("session-a"))
+
+    await execute()
+    const repeated = await execute()
+    expect(repeated.details.kind).toBe("no_progress")
+    if (repeated.details.kind === "no_progress") {
+      expect(repeated.details.reason).toContain("Await its completion notification")
+      expect(repeated.details.reason).not.toContain("will not send a completion notification")
+    }
+  })
+
   test("#given an unchanged legacy terminal task with a failed delivery #when status is polled again #then it directs the caller to await the retry", async () => {
     const record = makeRecord({
       task_id: "st_legacy_failed_delivery",

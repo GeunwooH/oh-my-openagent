@@ -3,7 +3,7 @@ import type { ToolDefinition } from "@code-yeongyu/senpi"
 import { Type } from "typebox"
 import type { Static } from "typebox"
 
-import { shouldNotifyStatus } from "../../completion/routing"
+import { shouldNotifyRecord } from "../../completion/routing"
 import type { ListScope, ListedTask } from "../../manager"
 import { inSession } from "../../manager/manager-helpers"
 import type { TaskRecord } from "../../state"
@@ -221,7 +221,7 @@ function invalidArguments(reason: string): TaskOutputToolResult {
 function noProgress(record: TaskRecord): TaskOutputToolResult {
   const notificationPending =
     (record.notify_on_terminal && (record.status === "pending" || record.status === "running")) ||
-    (shouldNotifyStatus(record.status) &&
+    (shouldNotifyRecord(record) &&
       record.notification.notified_epoch < record.notification.run_epoch &&
       (record.notify_on_terminal || record.notification.notification_failed_epoch !== undefined))
   const reason = !notificationPending
