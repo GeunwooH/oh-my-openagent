@@ -47,7 +47,7 @@ export function runStatus({ engine, agentDir, env, json, stdout, stderr, _test }
 }
 
 /** A terminal (`tui`) endpoint is owned by its terminal: no lifecycle command ensures, hands off, drains, stops or waits on it. */
-function operable(endpoint) {
+export function operable(endpoint) {
   return endpoint.endpoint_kind !== "tui"
 }
 

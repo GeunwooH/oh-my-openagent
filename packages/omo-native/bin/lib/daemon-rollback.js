@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { basename, join, resolve } from "node:path"
 
-import { readAllEndpoints, readEndpointOwnership } from "./daemon-operations.js"
+import { operable, readAllEndpoints, readEndpointOwnership } from "./daemon-operations.js"
 
 function readJson(path) {
   try {
@@ -77,6 +77,7 @@ export function runRollbackPrepare({
   const endpointEvidence =
     endpointSweep.kind === "all" &&
     endpointSweep.endpoints.some((endpoint) => {
+      if (!operable(endpoint)) return false
       if (typeof endpoint.socket !== "string") return true
       return basename(endpoint.socket) !== "rpc.sock"
     })
