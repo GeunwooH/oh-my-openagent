@@ -314,4 +314,24 @@ describe("createCompletionNotifier scheduled retries", () => {
     expect(parent.calls).toHaveLength(1)
     expect(records.get(record.task_id)?.notification.notified_epoch).toBe(0)
   })
+
+  test("#given a buffered completion whose flush fails w2notif #when the retry timer fires #then the completion is delivered once", () => {
+    // given
+    const record = baseRecord()
+    const { store, records } = fakeStore([record])
+    const parent = scriptedNotifier(2)
+    const scheduler = fakeScheduler()
+    const completion = createCompletionNotifier(notifierDeps({ store, notifier: parent.notifier, scheduler }))
+    completion.notifyTerminal({ record, parentState: { kind: "compacting" }, runInBackground: true })
+    const flush = completion.flushBuffered({ sessionId: "session-a", replaced: false })
+    expect(flush).toEqual({ kind: "failed", count: 1 })
+    expect(scheduler.calls).toHaveLength(1)
+
+    // when
+    scheduler.run(0)
+
+    // then
+    expect(parent.calls).toHaveLength(1)
+    expect(records.get(record.task_id)?.notification.notified_epoch).toBe(0)
+  })
 })

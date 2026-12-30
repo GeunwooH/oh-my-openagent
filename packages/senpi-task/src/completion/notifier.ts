@@ -162,7 +162,10 @@ export function createCompletionNotifier(deps: CompletionNotifierDeps): Completi
     }
     const delivered = deliverWithRetry(deps.notifier, message)
     if (!delivered.ok) {
-      for (const entry of entries) recordEntryFailure(deps.store, entry, delivered.error)
+      for (const entry of entries) {
+        recordEntryFailure(deps.store, entry, delivered.error)
+        scheduleRetry(entry)
+      }
       return { kind: "failed", count: entries.length }
     }
     for (const entry of entries) persistEntry(deps.store, entry)
