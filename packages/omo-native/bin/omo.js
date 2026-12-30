@@ -8,7 +8,6 @@ import { runAttachTui, runLauncher } from "./lib/launcher.js"
 import { cleanupLegacyServiceCredentials } from "./lib/legacy-service-credentials.js"
 import { runRemoteAttachLaunch } from "./lib/remote-attach-launch.js"
 import { reportFatal, reportSetupFatal } from "./lib/fatal.js"
-import { runSetup } from "./lib/setup-import.js"
 import { hostHelp } from "./lib/host-help.js"
 import { applyOmoHomeFlag, OmoHomeFlagError } from "./lib/agent-dir.js"
 
@@ -77,6 +76,7 @@ async function main() {
       process.exitCode = runTelemetryCommand(process.argv.slice(3))
     } else if (process.argv[2] === "setup") {
       try {
+        const { runSetup } = await import("./lib/setup-import.js")
         await runSetup(process.argv.slice(3))
       } catch (error) {
         process.exitCode = reportSetupFatal(error)
